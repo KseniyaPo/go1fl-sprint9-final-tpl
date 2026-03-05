@@ -15,13 +15,13 @@ const (
 // generateRandomElements generates random elements.
 func generateRandomElements(size int) []int {
 	if size < 1 {
-		return []int{}
+		return nil
 	}
 
-	elements := make([]int, 0, size)
+	elements := make([]int, size)
 
-	for i := 0; i < size; i++ {
-		elements = append(elements, rand.Intn(SIZE))
+	for i := range size {
+		elements[i] = rand.Int()
 	}
 
 	return elements
@@ -41,7 +41,7 @@ func maximum(data []int) int {
 
 	max := data[0]
 
-	for _, val := range data[1:count] {
+	for _, val := range data[1:] {
 		if val > max {
 			max = val
 		}
@@ -58,22 +58,20 @@ func maxChunks(data []int) int {
 		return maximum(data)
 	}
 
-	elements := make([]int, 0, CHUNKS)
+	elements := make([]int, CHUNKS)
 
 	var wg sync.WaitGroup
 
 	len := count / CHUNKS
-	for i := 0; i < CHUNKS; i++ {
+	for i := range CHUNKS {
+		start, end := i*len, i*len+len
+
 		wg.Add(1)
+		go func(data []int) {
+			defer wg.Done()
 
-		go func(i int) {
-			start, end := i*len, i*len+len
-
-			max := maximum(data[start:end])
-
-			elements = append(elements, max)
-			wg.Done()
-		}(i)
+			elements[i] = maximum(data)
+		}(data[start:end])
 	}
 
 	wg.Wait()
@@ -87,19 +85,17 @@ func main() {
 
 	fmt.Println("Ищем максимальное значение в один поток")
 
-	start := time.Now().UnixMilli()
+	start := time.Now()
 	max := maximum(data)
-	end := time.Now().UnixMilli()
-	elapsed := end - start
+	elapsed := time.Since(start).Milliseconds()
 
 	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d ms\n", max, elapsed)
 
 	fmt.Printf("Ищем максимальное значение в %d потоков\n", CHUNKS)
 
-	start = time.Now().UnixMilli()
+	start = time.Now()
 	max = maxChunks(data)
-	end = time.Now().UnixMilli()
-	elapsed = end - start
+	elapsed = time.Since(start).Milliseconds()
 
 	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d ms\n", max, elapsed)
 }
